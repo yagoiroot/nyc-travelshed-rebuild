@@ -4,7 +4,7 @@ How far can you get by transit in New York City, and how many people can reach y
 This is an interactive map of morning-peak transit travel times between every pair of the
 city's 2,325 census tracts, computed from the December 2026 timetables.
 
-**Live map:** `https://<github-username>.github.io/<repo-name>/` (replace once GitHub Pages is on)
+**Live map:** `http://www.nyc-travelshed-rebuild.com/`
 
 ![The map with Midtown as the anchor tract, coloured by travel time](preview.jpg)
 
@@ -103,6 +103,11 @@ The About notes in the page repeat the "unofficial tool, official data" point: e
 time comes from the agencies' own published timetables, tracts from NYC Planning, and
 populations from the 2020 Census. Only the walking network (OpenStreetMap) is not a
 government source. Both floating panels have a Hide / Show button.
+
+The address always describes what is on screen, so it can be copied and shared (there is
+also a "Copy link to this view" button): `?anchor=<geoid>&a=<geoid>&b=<geoid>` hold the
+anchor and the two pins as 11-digit tract GEOIDs, `&dir=from` and `&stat=p90` the
+non-default direction and statistic, and the part after `#` the map's zoom and centre.
 
 The page needs an internet connection for two things, neither of which needs a key:
 

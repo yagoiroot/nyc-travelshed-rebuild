@@ -279,7 +279,31 @@ function renderLegendKeys() {
   legend.insertAdjacentHTML('beforeend', '<div><span class="legend-key-fill" style="border-color:rgba(0,0,0,.25)"></span><span>Over 120</span></div>');
 }
 
-function refresh() { renderPanel(); paintMap(); }
+// The selection lives in the address (?anchor=<geoid>&a=<geoid>&b=<geoid>&dir=from&stat=p90, next to the map view
+// MapLibre keeps after the #), so a copied link reopens the same anchor, pins and options.
+let addressReady = false; // not until start() has read the address, or an early click would overwrite a shared link
+function writeAddress() {
+  if (!addressReady) return;
+  const address = new URL(location.href);
+  const put = (name, value) => value === null ? address.searchParams.delete(name) : address.searchParams.set(name, value);
+  const geoid = tractIndex => tractIndex >= 0 ? String(tracts[tractIndex].geoid) : null;
+  put('anchor', geoid(state.anchor) ?? 'none'); // always present, so a link made after Reset does not reopen the example
+  put('a', geoid(state.a));
+  put('b', geoid(state.b));
+  put('dir', state.direction === 'from' ? 'from' : null);
+  put('stat', state.statistic === 'p90' ? 'p90' : null);
+  if (address.href !== location.href) history.replaceState(history.state, '', address);
+}
+function readAddress() { // true if the address carried a selection
+  const shared = new URLSearchParams(location.search);
+  if (shared.get('dir') === 'from') state.direction = 'from';
+  if (shared.get('stat') === 'p90') state.statistic = 'p90';
+  if (!shared.has('anchor')) return false;
+  for (const key of ['anchor', 'a', 'b']) state[key] = geoidToIndex.get(shared.get(key)) ?? -1;
+  return true;
+}
+
+function refresh() { renderPanel(); paintMap(); writeAddress(); }
 
 // ---------- controls ----------
 function wireSegmented(elementId, stateKey) {
@@ -322,6 +346,22 @@ pressable(document.getElementById('exp'), () => { // the anchor's travel times t
   link.download = `travelshed_${tracts[state.anchor].geoid}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+const copyButton = document.getElementById('copylink');
+copyButton.addEventListener('click', async () => { // the address already holds the selection and the map view
+  writeAddress();
+  let copied = true;
+  try { await navigator.clipboard.writeText(location.href); }
+  catch { // no clipboard access (for example a page not served over https): fall back to a selected text box
+    const box = Object.assign(document.createElement('textarea'), { value: location.href });
+    document.body.append(box);
+    box.select();
+    copied = document.execCommand('copy');
+    box.remove();
+  }
+  copyButton.textContent = copied ? 'Link copied' : 'Copy it from the address bar';
+  setTimeout(() => { copyButton.textContent = 'Copy link to this view'; }, 2500);
 });
 
 for (const button of document.querySelectorAll('.panel .toggle')) { // show or hide a panel; hidden, it shrinks to its name
@@ -406,7 +446,7 @@ async function start() {
     tractCount = tracts.length;
     const tractFeatures = [], tractPoints = [], neighbourhoodBounds = new Map();
     tracts.forEach((tract, index) => {
-      geoidToIndex.set(tract.geoid, index);
+      geoidToIndex.set(String(tract.geoid), index);
       tract.bounds = [Infinity, Infinity, -Infinity, -Infinity]; // west, south, east, north
       const polygons = tract.rings.map(ring => {
         const coordinates = [];
@@ -442,11 +482,14 @@ async function start() {
 
     const longitudeShrink = Math.cos(40.7 * Math.PI / 180);
     const distanceTo = (tract, lon, lat) => Math.hypot((tract.lon - lon) * longitudeShrink, tract.lat - lat);
-    for (const [key, [lon, lat]] of Object.entries(EXAMPLE_POINTS)) { // example selection: nearest tract point to each place
+    const fromLink = readAddress();
+    if (!fromLink) for (const [key, [lon, lat]] of Object.entries(EXAMPLE_POINTS)) { // example selection: nearest tract point to each place
       let best = 0;
       tracts.forEach((tract, index) => { if (distanceTo(tract, lon, lat) < distanceTo(tracts[best], lon, lat)) best = index; });
       state[key] = best;
     }
+    document.getElementById('example-note').hidden = fromLink;
+    addressReady = true;
     syncControls.forEach(sync => sync());
     renderPanel();
 
