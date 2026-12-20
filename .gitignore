@@ -1,0 +1,20 @@
+# local tooling and backups
+.claude/
+*.zip
+
+# rebuild inputs and routing output (hundreds of MB; see README for where to download them)
+work/
+*.osm.pbf
+*.jar
+*.npy
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
