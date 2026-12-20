@@ -258,6 +258,7 @@ function renderPanel() {
   document.getElementById('legend1').hidden = state.anchor >= 0;
   document.getElementById('legend2').hidden = state.anchor < 0;
   document.getElementById('legend-heading').textContent = `AM Peak Transit Travel Time ${state.direction === 'to' ? 'to' : 'from'} Census Tract`;
+  document.getElementById('legend-unit').textContent = `(mins, ${state.statistic === 'p50' ? 'median' : '90th percentile'})`;
   document.getElementById('selectedtract').textContent = state.anchor >= 0 ? tracts[state.anchor].geoid : '';
   const population = new Array(BAND_EDGES.length + 1).fill(0); // residents per band; the last slot is "over 120"
   const coloured = haveTimes();
@@ -364,13 +365,16 @@ copyButton.addEventListener('click', async () => { // the address already holds 
   setTimeout(() => { copyButton.textContent = 'Copy link to this view'; }, 2500);
 });
 
+const narrowScreen = matchMedia('(max-width: 820px)');
 for (const button of document.querySelectorAll('.panel .toggle')) { // show or hide a panel; hidden, it shrinks to its name
   button.addEventListener('click', () => {
     const collapsed = button.parentElement.classList.toggle('collapsed');
     button.textContent = collapsed ? 'Show' : 'Hide';
     button.setAttribute('aria-expanded', String(!collapsed));
+    if (collapsed || !narrowScreen.matches) return;
+    for (const other of document.querySelectorAll('.panel:not(.collapsed) > .toggle')) if (other !== button) other.click(); // a phone has room for one open panel
   });
-  if (matchMedia('(max-width: 820px)').matches) button.click(); // on a phone the panels start hidden so the map is visible
+  if (narrowScreen.matches) button.click(); // on a phone the panels start hidden so the map is visible
 }
 
 document.addEventListener('click', event => { // "About" and "Detailed Methodology" open the method notes
